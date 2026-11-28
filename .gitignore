@@ -1,0 +1,8 @@
+node_modules
+.next
+.out
+out
+.env
+.env.local
+.env*.local
+public/snapshot.json

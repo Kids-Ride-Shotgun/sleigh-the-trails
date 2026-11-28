@@ -1,0 +1,30 @@
+{
+  "name": "sleigh-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev --port 4310",
+    "build": "next build && node scripts/migrate.mjs",
+    "build:pages": "next build",
+    "snapshot": "tsx scripts/write-snapshot.ts",
+    "start": "next start --port 4310"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@vercel/functions": "^3.11.3",
+    "@vercel/queue": "^0.11.0",
+    "jose": "^6.2.18",
+    "next": "^15.5.6",
+    "pg": "^8.16.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.1",
+    "@types/pg": "^8.15.6",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
