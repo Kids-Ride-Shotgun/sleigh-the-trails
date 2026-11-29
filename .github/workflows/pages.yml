@@ -1,23 +1,46 @@
 name: GitHub Pages
 
+# GitHub's schedule cron is throttled (this repo only got one scheduled
+# run in 14 hours). workflow_run re-queues the same workflow after a
+# short wait so polls stay near 5 minutes without a PAT.
 on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ["GitHub Pages"]
+    types: [completed]
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
+  wait:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Space polls ~5 minutes apart
+        run: sleep 210
+
   build:
+    needs: wait
+    if: |
+      always() &&
+      !cancelled() &&
+      (
+        (github.event_name != 'workflow_run' && needs.wait.result == 'skipped') ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && needs.wait.result == 'success')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -53,6 +76,10 @@ jobs:
 
   deploy:
     needs: build
+    if: |
+      always() &&
+      !cancelled() &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
