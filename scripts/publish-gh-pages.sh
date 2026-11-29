@@ -27,7 +27,11 @@ git -C "$work" \
   -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
   commit -m "snapshot $(date -u +%Y-%m-%dT%H:%MZ)" >/dev/null
 
+# Git ignores a generic http.extraHeader on github.com and then asks for a
+# username. Match actions/checkout: URL-scoped basic auth.
+export GIT_TERMINAL_PROMPT=0
+auth="$(printf "x-access-token:%s" "${GITHUB_TOKEN}" | base64 | tr -d '\n')"
 git -C "$work" \
-  -c "http.extraHeader=Authorization: Bearer ${GITHUB_TOKEN}" \
+  -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
   push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
 echo "published gh-pages"
