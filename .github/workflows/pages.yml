@@ -1,5 +1,75 @@
 name: GitHub Pages
 
+# GitHub throttles */5 cron (one scheduled run in 14h here). A second
+# workflow, "Poll wait", sleeps after each success then this workflow
+# runs again via workflow_run. Same-workflow listeners are rejected.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Poll wait"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Poll Shopify snapshot
+        env:
+          SHOPIFY_TOKEN_US: ${{ secrets.SHOPIFY_TOKEN_US }}
+          SHOPIFY_TOKEN_EU: ${{ secrets.SHOPIFY_TOKEN_EU }}
+          SHOPIFY_TOKEN_DE: ${{ secrets.SHOPIFY_TOKEN_DE }}
+          SHOPIFY_TOKEN_UK: ${{ secrets.SHOPIFY_TOKEN_UK }}
+          SHOPIFY_TOKEN_FR: ${{ secrets.SHOPIFY_TOKEN_FR }}
+          SHOPIFY_TOKEN_CA: ${{ secrets.SHOPIFY_TOKEN_CA }}
+          SHOPIFY_TOKEN_AU: ${{ secrets.SHOPIFY_TOKEN_AU }}
+          SHOPIFY_TOKEN_NZ: ${{ secrets.SHOPIFY_TOKEN_NZ }}
+        run: npx tsx scripts/write-snapshot.ts
+      - name: Hide API routes for static export
+        run: rm -rf src/app/api
+      - name: Build static dashboard
+        env:
+          GITHUB_PAGES: "true"
+        run: npx next build
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+name: GitHub Pages
+
 # GitHub's schedule cron is throttled (this repo only got one scheduled
 # run in 14 hours). workflow_run re-queues the same workflow after a
 # short wait so polls stay near 5 minutes without a PAT.
