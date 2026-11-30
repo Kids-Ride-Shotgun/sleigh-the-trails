@@ -7,7 +7,7 @@ import {
   tokenFor,
 } from "./stores";
 import { nzHour } from "./format";
-import { addSkuUnits, topSkus } from "./skus";
+import { addSkuUnits, isDirtHeroGen1, topSkus } from "./skus";
 import type { StoreConfig, StoreDay, StoreSnapshot, TierScheme } from "./types";
 
 type MoneyV2 = { amount?: string; currencyCode?: string };
@@ -228,6 +228,7 @@ function emptyStore(store: StoreConfig, error: string | null = null): StoreSnaps
     error,
     days: [],
     skus: [],
+    dirtHeroGen1Units: 0,
   };
 }
 
@@ -264,6 +265,7 @@ export async function fetchStoreSnapshot(store: StoreConfig): Promise<StoreSnaps
     const tiers = { 5: 0, 10: 0, 15: 0, 20: 0 };
     const byDay = new Map<string, StoreDay>();
     const skuCounts = new Map<string, number>();
+    let dirtHeroGen1Units = 0;
     let truncated = false;
 
     while (pages < MAX_ORDER_PAGES) {
@@ -276,6 +278,12 @@ export async function fetchStoreSnapshot(store: StoreConfig): Promise<StoreSnaps
       for (const edge of connection?.edges || []) {
         const order = edge.node;
         if (!order || order.cancelledAt) continue;
+        for (const line of order.lineItems?.nodes || []) {
+          const units = Number(line.currentQuantity ?? line.quantity) || 0;
+          if (units > 0 && isDirtHeroGen1(line.product?.handle, line.product?.title || line.title)) {
+            dirtHeroGen1Units += units;
+          }
+        }
         const titles = bundleTitles(order, scheme);
         if (!titles.length) continue;
         const apps = bundleApps(order, scheme);
@@ -329,6 +337,7 @@ export async function fetchStoreSnapshot(store: StoreConfig): Promise<StoreSnaps
         revenue: Math.round(day.revenue * 100) / 100,
       }));
     snapshot.skus = topSkus(skuCounts, 50);
+    snapshot.dirtHeroGen1Units = dirtHeroGen1Units;
     snapshot.truncated = truncated;
     snapshot.error = truncated
       ? `Partial snapshot: scanned ${MAX_ORDER_PAGES * 100} recent orders`

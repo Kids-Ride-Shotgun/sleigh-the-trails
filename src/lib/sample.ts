@@ -36,6 +36,7 @@ function store(key: StoreSnapshot["key"], patch: Partial<StoreSnapshot>): StoreS
     error: null,
     days: [],
     skus: [],
+    dirtHeroGen1Units: 0,
     ...patch,
   };
   merged.savingsNzd = toNzd(merged.savings, config.currency, NZD_RATES);
@@ -62,11 +63,13 @@ export function samplePayload(capturedAt = new Date().toISOString()): DashboardP
     store("us", {
       startsAt: "2026-11-25T01:50:53Z",
       endsAt: "2026-12-01T05:00:00Z",
+      dirtHeroGen1Units: 6,
     }),
     store("uk", { startsAt: "2026-11-25T00:08:39Z", endsAt: "2026-12-01T00:00:00Z" }),
     store("ca", {
       startsAt: "2026-11-25T01:34:29Z",
       endsAt: "2026-12-01T05:00:00Z",
+      dirtHeroGen1Units: 4,
     }),
     store("au", {
       orders: 7,
@@ -94,6 +97,7 @@ export function samplePayload(capturedAt = new Date().toISOString()): DashboardP
     store("eu", {
       startsAt: "2026-11-24T22:16:07Z",
       endsAt: "2026-11-30T23:00:00Z",
+      dirtHeroGen1Units: 3,
       orders: 2,
       savings: 172.3,
       revenue: 496.3,
@@ -107,8 +111,16 @@ export function samplePayload(capturedAt = new Date().toISOString()): DashboardP
         { date: "2026-11-25", orders: 1, revenue: 276.2, revenueNzd: 0 },
       ],
     }),
-    store("de", { startsAt: "2026-11-24T23:40:17Z", endsAt: "2026-11-30T23:00:00Z" }),
-    store("fr", { startsAt: "2026-11-24T23:14:36Z", endsAt: "2026-11-30T23:00:00Z" }),
+    store("de", {
+      startsAt: "2026-11-24T23:40:17Z",
+      endsAt: "2026-11-30T23:00:00Z",
+      dirtHeroGen1Units: 2,
+    }),
+    store("fr", {
+      startsAt: "2026-11-24T23:14:36Z",
+      endsAt: "2026-11-30T23:00:00Z",
+      dirtHeroGen1Units: 1,
+    }),
   ];
   const stores = byGeoOrder(unordered);
 

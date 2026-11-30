@@ -71,6 +71,15 @@ function trimProductTitle(title: string): string {
   return trimmed || title;
 }
 
+export function isDirtHeroGen1(handle?: string | null, title?: string | null): boolean {
+  const key = (handle || "").trim().toLowerCase();
+  if (key.includes("dirt-hero") && key.includes("generation-1")) return true;
+  const haystack = `${key.replace(/-/g, " ")} ${title || ""}`.trim();
+  if (!/dirt\s*hero/i.test(haystack)) return false;
+  if (/generation\s*2|\bgen\s*2\b/i.test(haystack)) return false;
+  return /generation\s*1|\bgen\s*1\b/i.test(haystack);
+}
+
 export function skuLabel(handle?: string | null, title?: string | null): string {
   const key = (handle || "").trim().toLowerCase();
   if (key && HANDLE_NAMES[key]) return HANDLE_NAMES[key];

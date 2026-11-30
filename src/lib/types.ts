@@ -44,6 +44,7 @@ export type StoreSnapshot = {
   error: string | null;
   days: StoreDay[];
   skus: SkuCount[];
+  dirtHeroGen1Units: number;
 };
 
 export type StoreDay = {
