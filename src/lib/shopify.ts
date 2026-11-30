@@ -1,13 +1,14 @@
 import {
   API_VERSION,
   DISCOUNT_TITLE,
+  GEN1_SOLD_SINCE,
   matchBundleTier,
   MAX_ORDER_PAGES,
   parseTitleSaving,
   tokenFor,
 } from "./stores";
 import { nzHour } from "./format";
-import { addSkuUnits, isDirtHeroGen1, topSkus } from "./skus";
+import { addSkuUnits, gen1CompleteUnits, topSkus } from "./skus";
 import type { StoreConfig, StoreDay, StoreSnapshot, TierScheme } from "./types";
 
 type MoneyV2 = { amount?: string; currencyCode?: string };
@@ -37,6 +38,7 @@ type OrderNode = {
       sku?: string | null;
       variantTitle?: string | null;
       product?: { handle?: string | null; title?: string | null } | null;
+      variant?: { sku?: string | null; title?: string | null } | null;
       discountAllocations?: Allocation[];
     }[];
   };
@@ -107,6 +109,7 @@ const ORDERS_QUERY = `#graphql
               sku
               variantTitle
               product { handle title }
+              variant { sku title }
               discountAllocations {
                 allocatedAmountSet { shopMoney { amount currencyCode } }
                 discountApplication {
@@ -278,11 +281,8 @@ export async function fetchStoreSnapshot(store: StoreConfig): Promise<StoreSnaps
       for (const edge of connection?.edges || []) {
         const order = edge.node;
         if (!order || order.cancelledAt) continue;
-        for (const line of order.lineItems?.nodes || []) {
-          const units = Number(line.currentQuantity ?? line.quantity) || 0;
-          if (units > 0 && isDirtHeroGen1(line.product?.handle, line.product?.title || line.title)) {
-            dirtHeroGen1Units += units;
-          }
+        if (!order.createdAt || Date.parse(order.createdAt) >= Date.parse(GEN1_SOLD_SINCE)) {
+          dirtHeroGen1Units += gen1CompleteUnits(order.lineItems?.nodes || []);
         }
         const titles = bundleTitles(order, scheme);
         if (!titles.length) continue;

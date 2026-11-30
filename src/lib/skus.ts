@@ -80,6 +80,66 @@ export function isDirtHeroGen1(handle?: string | null, title?: string | null): b
   return /generation\s*1|\bgen\s*1\b/i.test(haystack);
 }
 
+type Gen1Role = "parent" | "adapters" | "frame" | "wheels12" | "wheels14" | "magura";
+
+const GEN1_SKU_ROLE: Record<string, Gen1Role> = {
+  "KRSP-BIK-DH12R-1-WCA-1": "adapters",
+  "KRS-BIK-DHBFW-01": "frame",
+  "KRS-BIK-DH12WH-1": "wheels12",
+  "KRS-BIK-DH14WH-1": "wheels14",
+  "KRS-ACC-BRKIT-01": "magura",
+};
+
+export type Gen1Line = {
+  currentQuantity?: number;
+  quantity?: number;
+  title?: string;
+  sku?: string | null;
+  variantTitle?: string | null;
+  product?: { handle?: string | null; title?: string | null } | null;
+  variant?: { sku?: string | null; title?: string | null } | null;
+};
+
+function gen1Role(line: Gen1Line): Gen1Role | null {
+  const sku = (line.sku || line.variant?.sku || "").trim().toUpperCase();
+  if (sku && GEN1_SKU_ROLE[sku]) return GEN1_SKU_ROLE[sku];
+  const handle = (line.product?.handle || "").trim().toLowerCase();
+  const title = `${line.product?.title || ""} ${line.variantTitle || ""} ${line.variant?.title || ""} ${line.title || ""}`;
+  if (isDirtHeroGen1(handle, title)) return "parent";
+  if (!/dirt\s*hero/i.test(`${handle.replace(/-/g, " ")} ${title}`)) return null;
+  const upper = title.toUpperCase();
+  if (upper.includes("ADAPTER")) return "adapters";
+  if (upper.includes("FRAME") || upper.includes("RAHMEN")) return "frame";
+  if (upper.includes("MAGURA") || upper.includes("MT4") || upper.includes("BRKIT")) return "magura";
+  if (upper.includes("WHEEL") || upper.includes("RADSATZ") || upper.includes("ROUES")) {
+    if (upper.includes("14")) return "wheels14";
+    if (upper.includes("12")) return "wheels12";
+  }
+  return null;
+}
+
+/** Complete Gen1 bikes on one order. Parent line, or Simple Bundles parts. */
+export function gen1CompleteUnits(lines: Gen1Line[]): number {
+  const parts: Record<Gen1Role, number> = {
+    parent: 0,
+    adapters: 0,
+    frame: 0,
+    wheels12: 0,
+    wheels14: 0,
+    magura: 0,
+  };
+  for (const line of lines) {
+    const role = gen1Role(line);
+    if (!role) continue;
+    const qty = Number(line.currentQuantity ?? line.quantity) || 0;
+    if (qty > 0) parts[role] += qty;
+  }
+  if (parts.parent > 0) return parts.parent;
+  const wheels = parts.wheels12 + parts.wheels14;
+  if (!parts.adapters || !parts.frame || !wheels) return 0;
+  return Math.min(parts.adapters, parts.frame, wheels);
+}
+
 export function skuLabel(handle?: string | null, title?: string | null): string {
   const key = (handle || "").trim().toLowerCase();
   if (key && HANDLE_NAMES[key]) return HANDLE_NAMES[key];

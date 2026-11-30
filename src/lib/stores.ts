@@ -4,7 +4,9 @@ export const PROMO_NAME = "Sleigh the Trails 2026";
 export const DISCOUNT_TITLE = "Build your bundle";
 export const API_VERSION = "2026-10";
 export const REFRESH_EVERY_MS = 2 * 60 * 1000;
-export const SNAPSHOT_VERSION = 17;
+export const SNAPSHOT_VERSION = 18;
+/** Monday 30 Nov 2026 00:00 NZDT — Gen1 30% off window start. */
+export const GEN1_SOLD_SINCE = "2026-11-29T11:00:00Z";
 export const MAX_ORDER_PAGES = 50;
 export const PROMO_CHART_START = "2026-11-24";
 export const PROMO_CHART_END = "2026-12-01";
