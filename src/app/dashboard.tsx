@@ -5,7 +5,7 @@ import { TimelineChart } from "./timeline-chart";
 
 const assetBase = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
-type BarKind = "orders" | "revenue" | "aov";
+type BarKind = "orders" | "revenue" | "aov" | "units";
 
 function storeSplit(store: StoreSnapshot): string {
   if (store.tierScheme === "oceania") {
@@ -21,6 +21,7 @@ function storeAov(store: StoreSnapshot): number {
 function geoValue(store: StoreSnapshot, kind: BarKind): number {
   if (kind === "orders") return store.orders;
   if (kind === "revenue") return store.revenueNzd;
+  if (kind === "units") return store.dirtHeroGen1Units || 0;
   return storeAov(store);
 }
 
@@ -50,19 +51,20 @@ function GeoBars({
   max: number;
   kind: BarKind;
 }) {
-  const money = kind !== "orders";
+  const money = kind === "revenue" || kind === "aov";
   const ranked = [...stores].sort((a, b) => geoValue(b, kind) - geoValue(a, kind));
   return (
     <div className="bars grow">
       {ranked.map((store) => {
         const value = geoValue(store, kind);
+        const display = money ? compactNzd(value) : number(value);
         return (
           <div className={`bar-row site ${money ? "money" : ""}`} key={store.key}>
             <span>{store.label}</span>
             <div className="bar-track">
               <div className="bar-fill" style={{ width: `${(value / max) * 100}%` }} />
             </div>
-            <strong>{money ? compactNzd(value) : store.orders}</strong>
+            <strong>{display}</strong>
           </div>
         );
       })}
@@ -73,8 +75,8 @@ function GeoBars({
 export function Dashboard({ data }: { data: DashboardPayload }) {
   const stores = byGeoOrder(data.stores);
   const aov = data.orders ? data.revenueNzd / data.orders : 0;
-  const maxStoreOrders = Math.max(...stores.map((store) => store.orders), 1);
   const maxStoreRevenue = Math.max(...stores.map((store) => store.revenueNzd), 1);
+  const maxStoreGen1 = Math.max(...stores.map((store) => store.dirtHeroGen1Units || 0), 1);
   const maxStoreAov = Math.max(...stores.map((store) => storeAov(store)), 1);
   const soonestEnd = stores
     .map((store) => store.endsAt)
@@ -182,12 +184,12 @@ export function Dashboard({ data }: { data: DashboardPayload }) {
 
         <div className="col col-side">
           <article className="card bar-card">
-            <div className="label">Orders by GEO</div>
-            <GeoBars stores={stores} max={maxStoreOrders} kind="orders" />
-          </article>
-          <article className="card bar-card">
             <div className="label">Rev by GEO</div>
             <GeoBars stores={stores} max={maxStoreRevenue} kind="revenue" />
+          </article>
+          <article className="card bar-card">
+            <div className="label">Dirt Hero GEN1 by GEO</div>
+            <GeoBars stores={stores} max={maxStoreGen1} kind="units" />
           </article>
           <article className="card bar-card">
             <div className="label">AOV by GEO</div>
