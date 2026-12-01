@@ -225,7 +225,7 @@ export function TimelineChart({ timeline }: { timeline: TimelineDay[] }) {
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           preserveAspectRatio="xMinYMid meet"
           role="img"
-          aria-label={`Stacked ${metric === "revenue" ? "revenue" : "orders"} by GEO from 24 Nov to 1 Dec`}
+          aria-label={`Stacked ${metric === "revenue" ? "revenue" : "orders"} by GEO from 24 Nov to 2 Dec`}
         >
           {layout.ticks.map((tick, index) => (
             <g key={`${metric}-${index}`}>
